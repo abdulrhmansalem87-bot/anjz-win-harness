@@ -1,0 +1,39 @@
+[cdp 08:03:31] targets: page:https://web.whatsapp.com/ | page:file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html | service_worker:https://web.whatsapp.com/sw.js
+[cdp 08:03:31] capturing target: file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html
+[cdp 08:03:31] page says: {"w":1280,"h":720,"dpr":1,"ua":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.243 Safari/537.36"}
+[cdp 08:03:31] app UI text length: 197
+[cdp 08:03:31] version/update lines: []
+[cdp 08:03:33] saved cdp-1440x813.png
+[cdp 08:03:35] saved cdp-1920x1080.png
+[cdp 08:03:37] saved cdp-1366x768.png
+[cdp 08:03:39] saved cdp-1280x720.png
+[cdp 08:03:41] saved panel-assistant.png
+[cdp 08:03:41] assistant panel text length: 0
+[cdp 08:04:21] update check says: 
+[cdp 08:04:21] saved panel-update.png
+[cdp 08:04:28] devtools not listening yet: fetch failed
+[cdp 08:04:30] devtools not listening yet: fetch failed
+[cdp 08:04:32] devtools not listening yet: fetch failed
+[cdp 08:04:34] devtools not listening yet: fetch failed
+[cdp 08:04:36] devtools not listening yet: fetch failed
+[cdp 08:04:38] devtools not listening yet: fetch failed
+[cdp 08:04:40] devtools not listening yet: fetch failed
+[cdp 08:04:42] devtools not listening yet: fetch failed
+[cdp 08:04:44] devtools not listening yet: fetch failed
+[cdp 08:04:46] devtools not listening yet: fetch failed
+[cdp 08:04:48] devtools not listening yet: fetch failed
+[cdp 08:04:50] devtools not listening yet: fetch failed
+[cdp 08:04:52] devtools not listening yet: fetch failed
+[cdp 08:04:54] devtools not listening yet: fetch failed
+[cdp 08:04:56] devtools not listening yet: fetch failed
+[cdp 08:04:58] devtools not listening yet: fetch failed
+[cdp 08:05:00] devtools not listening yet: fetch failed
+[cdp 08:05:02] devtools not listening yet: fetch failed
+[cdp 08:05:04] devtools not listening yet: fetch failed
+[cdp 08:05:06] devtools not listening yet: fetch failed
+[cdp 08:05:08] devtools not listening yet: fetch failed
+[cdp 08:05:10] devtools not listening yet: fetch failed
+[cdp 08:05:12] devtools not listening yet: fetch failed
+[cdp 08:05:14] devtools not listening yet: fetch failed
+[cdp 08:05:16] devtools not listening yet: fetch failed
+[cdp 08:05:18] no page target found
