@@ -85,6 +85,16 @@ try {
     returnByValue: true
   });
   log('page says:', info.result && info.result.value);
+  const ui = await cdp.send('Runtime.evaluate', {
+    expression: 'document.body ? document.body.innerText : ""',
+    returnByValue: true
+  });
+  const uiText = (ui.result && ui.result.value) || '';
+  writeFileSync(`${outDir}/app-ui.txt`, uiText);
+  log('app UI text length:', uiText.length);
+  const versionHits = uiText.split('\n').filter(l => /\b16[0-9]\b|\u0622\u062e\u0631 \u0646\u0633\u062e\u0629|\u062a\u062d\u062f\u064a\u062b/i.test(l)).slice(0, 20);
+  log('version/update lines:', JSON.stringify(versionHits));
+
   for (const [w, h] of sizes) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await sleep(1800);
