@@ -1,0 +1,11 @@
+--- processes ---
+
+--- application event log (last 20 min) ---
+
+--- userData dirs ---
+
+FullName
+--------
+C:\Users\runneradmin\AppData\Roaming\ANJZ
+
+
