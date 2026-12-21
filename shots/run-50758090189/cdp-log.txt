@@ -1,0 +1,43 @@
+[cdp 08:16:16] targets: page:https://web.whatsapp.com/ | page:file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html | service_worker:https://web.whatsapp.com/sw.js
+[cdp 08:16:16] capturing target: file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html
+[cdp 08:16:16] page says: {"w":1280,"h":720,"dpr":1,"ua":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.243 Safari/537.36"}
+[cdp 08:16:16] app UI text length: 197
+[cdp 08:16:16] version/update lines: []
+[cdp 08:16:18] saved cdp-1440x813.png
+[cdp 08:16:20] saved cdp-1920x1080.png
+[cdp 08:16:22] saved cdp-1366x768.png
+[cdp 08:16:23] saved cdp-1280x720.png
+[cdp 08:16:24] dom map lines: 4
+[cdp 08:16:24] srcCheck says: {"ok":true,"state":"same","say":"نسختك 163 — دي أحدث نسخة على المصدر.","cause":"","remote":163,"rev":1,"build":163,"localRev":1,"err":null,"checkedAt":1797840984782}
+[cdp 08:16:24] open settings: no-candidate
+[cdp 08:16:26] saved panel-assistant.png
+[cdp 08:16:26] settings tabs: ""
+[cdp 08:16:26] switch to updates tab: no-update-tab
+[cdp 08:17:06] update check says: 
+[cdp 08:17:06] saved panel-update.png
+[cdp 08:17:13] devtools not listening yet: fetch failed
+[cdp 08:17:15] devtools not listening yet: fetch failed
+[cdp 08:17:17] devtools not listening yet: fetch failed
+[cdp 08:17:19] devtools not listening yet: fetch failed
+[cdp 08:17:21] devtools not listening yet: fetch failed
+[cdp 08:17:23] devtools not listening yet: fetch failed
+[cdp 08:17:25] devtools not listening yet: fetch failed
+[cdp 08:17:27] devtools not listening yet: fetch failed
+[cdp 08:17:29] devtools not listening yet: fetch failed
+[cdp 08:17:31] devtools not listening yet: fetch failed
+[cdp 08:17:33] devtools not listening yet: fetch failed
+[cdp 08:17:35] devtools not listening yet: fetch failed
+[cdp 08:17:37] devtools not listening yet: fetch failed
+[cdp 08:17:39] devtools not listening yet: fetch failed
+[cdp 08:17:41] devtools not listening yet: fetch failed
+[cdp 08:17:43] devtools not listening yet: fetch failed
+[cdp 08:17:45] devtools not listening yet: fetch failed
+[cdp 08:17:47] devtools not listening yet: fetch failed
+[cdp 08:17:49] devtools not listening yet: fetch failed
+[cdp 08:17:51] devtools not listening yet: fetch failed
+[cdp 08:17:53] devtools not listening yet: fetch failed
+[cdp 08:17:55] devtools not listening yet: fetch failed
+[cdp 08:17:57] devtools not listening yet: fetch failed
+[cdp 08:17:59] devtools not listening yet: fetch failed
+[cdp 08:18:01] devtools not listening yet: fetch failed
+[cdp 08:18:03] no page target found

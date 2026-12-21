@@ -1,0 +1,23 @@
+install root = C:\Users\runneradmin\AppData\Local\Programs\ANJZ
+
+Name      Length
+----      ------
+app.asar 3401270
+
+
+\blocklist.txt
+\fb-session.js
+\lib
+\lib\address.js
+\lib\fbcomments.js
+\lib\mcp-stdio.js
+\lib\mcp.js
+\lib\pacing.js
+\main.js
+\package.json
+\preload.js
+\src
+\src\index.html
+\vendor
+\vendor\pdf.js
+\vendor\pdf.worker.js

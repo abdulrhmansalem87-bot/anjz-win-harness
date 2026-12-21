@@ -1,0 +1,49 @@
+[08:15:39] desktop before = 1024x768
+[08:15:39] EnumDisplaySettings failed
+[08:15:39] EnumDisplaySettings failed
+[08:15:39] EnumDisplaySettings failed
+[08:15:41] desktop after = 1024x768
+[08:15:41] launching: C:\Users\runneradmin\AppData\Local\Programs\ANJZ\ANJZ.exe
+[08:15:41] started pid=9928
+[08:15:43] window from process: 196730
+[08:15:43] window: 9928|196730|v|أنجز
+[08:15:43] window: 9336|131402|v|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[08:15:43] window: 7684|65716|v|Program Manager
+[08:15:43] settling 15 s
+[08:16:01] 1440x813 : requested client 1440x813, actual client 1440x813
+[08:16:03] 1440x813 : PrintWindow try 1 ok=True black=0.31
+[08:16:05] 1440x813 : PrintWindow try 2 ok=True black=0
+[08:16:05] 1440x813 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1440x813.png (1440x813, black=0, try=2)
+[08:16:05] 1440x813 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1440x813.png (1024x768, black=0)
+[08:16:06] 1920x1080 : requested client 1920x1080, actual client 1920x1080
+[08:16:08] 1920x1080 : PrintWindow try 1 ok=True black=0.419
+[08:16:10] 1920x1080 : PrintWindow try 2 ok=True black=0
+[08:16:10] 1920x1080 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1920x1080.png (1920x1080, black=0, try=2)
+[08:16:10] 1920x1080 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1920x1080.png (1024x768, black=0)
+[08:16:11] 1366x768 : requested client 1366x768, actual client 1366x768
+[08:16:13] 1366x768 : PrintWindow try 1 ok=True black=0
+[08:16:13] 1366x768 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1366x768.png (1366x768, black=0, try=1)
+[08:16:13] 1366x768 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1366x768.png (1024x768, black=0)
+[08:16:14] 1280x720 : requested client 1280x720, actual client 1280x720
+[08:16:15] 1280x720 : PrintWindow try 1 ok=True black=0
+[08:16:15] 1280x720 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1280x720.png (1280x720, black=0, try=1)
+[08:16:15] 1280x720 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1280x720.png (1024x768, black=0)
+[08:16:16] app alive at end = True
+[08:16:16] running cdp-shot.mjs while the app is alive
+[08:16:16] cdp: [cdp 08:16:16] targets: page:https://web.whatsapp.com/ | page:file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html | service_worker:https://web.whatsapp.com/sw.js
+[08:16:16] cdp: [cdp 08:16:16] capturing target: file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html
+[08:16:16] cdp: [cdp 08:16:16] page says: {"w":1280,"h":720,"dpr":1,"ua":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.243 Safari/537.36"}
+[08:16:16] cdp: [cdp 08:16:16] app UI text length: 197
+[08:16:16] cdp: [cdp 08:16:16] version/update lines: []
+[08:16:18] cdp: [cdp 08:16:18] saved cdp-1440x813.png
+[08:16:20] cdp: [cdp 08:16:20] saved cdp-1920x1080.png
+[08:16:22] cdp: [cdp 08:16:22] saved cdp-1366x768.png
+[08:16:23] cdp: [cdp 08:16:23] saved cdp-1280x720.png
+[08:16:24] cdp: [cdp 08:16:24] dom map lines: 4
+[08:16:24] cdp: [cdp 08:16:24] srcCheck says: {"ok":true,"state":"same","say":"نسختك 163 — دي أحدث نسخة على المصدر.","cause":"","remote":163,"rev":1,"build":163,"localRev":1,"err":null,"checkedAt":1797840984782}
+[08:16:24] cdp: [cdp 08:16:24] open settings: no-candidate
+[08:16:26] cdp: [cdp 08:16:26] saved panel-assistant.png
+[08:16:26] cdp: [cdp 08:16:26] settings tabs: ""
+[08:16:26] cdp: [cdp 08:16:26] switch to updates tab: no-update-tab
+[08:17:06] cdp: [cdp 08:17:06] update check says: 
+[08:17:06] cdp: [cdp 08:17:06] saved panel-update.png
