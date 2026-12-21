@@ -208,4 +208,11 @@ if ($hwnd -eq [IntPtr]::Zero) {
     Save-DesktopShot $tag
   }
   try { $proc.Refresh(); Log "app alive at end = $(-not $proc.HasExited)" } catch {}
+
+  # the app is still running here: read its own UI through the DevTools protocol
+  $cdp = Join-Path $PSScriptRoot 'cdp-shot.mjs'
+  if (Test-Path $cdp) {
+    Log "running cdp-shot.mjs while the app is alive"
+    & node $cdp 9222 $OutDir 2>&1 | ForEach-Object { Log "cdp: $_" }
+  } else { Log "cdp-shot.mjs not found at $cdp" }
 }
