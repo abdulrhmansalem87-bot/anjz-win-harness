@@ -13,8 +13,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      EXPECT_SIZE: ""
-      EXPECT_MD5: ""
+      EXPECT_SIZE: "71298651"
+      EXPECT_MD5: "40f7659fcee7e462108de8fe41b0ee2a"
+      EXPECT_PARTS: "8"
       PARTS_BASE: "https://raw.githubusercontent.com/abdulrhmansalem87-bot/anjz-updates/main"
       OUT: "out"
 
@@ -62,7 +63,8 @@ jobs:
             "::error::no installer parts found for version $($ver.version)"
             exit 1
           }
-          $last = ($found | Measure-Object -Property index -Maximum).Maximum
+          $expected = [int]$env:EXPECT_PARTS
+          $last = [Math]::Max($expected - 1, ($found | Measure-Object -Property index -Maximum).Maximum)
           $missing = @()
           for ($i = 0; $i -le $last; $i++) {
             if (-not ($found | Where-Object { $_.index -eq $i })) { $missing += "ANJZ-$($ver.version).part$i" }
@@ -111,7 +113,10 @@ jobs:
           "size = $size  expected = '$env:EXPECT_SIZE'  match = $okSize"
           "md5  = $md5  expected = '$env:EXPECT_MD5'  match = $okMd5"
           "size=$size ($okSize)`nmd5=$md5 ($okMd5)" | Set-Content "$env:GITHUB_WORKSPACE\out\verify.txt"
-          if (-not $okSize -or -not $okMd5) { "::warning::assembled installer does not match the expected size/md5" }
+          if ($okSize -ne $true -or $okMd5 -ne $true) {
+            "::error::assembled installer does not match the expected size/md5 - this is NOT the installer the builder tested"
+            exit 1
+          }
           $head = [IO.File]::ReadAllBytes($f)[0..([Math]::Min(3000000,(Get-Item $f).Length - 1))]
           $txt = [Text.Encoding]::ASCII.GetString($head)
           "nullsoft_nsis_stub = $($txt -match 'Nullsoft')"
