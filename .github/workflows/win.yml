@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   anjz-win:
@@ -138,7 +138,40 @@ jobs:
           "--- userData dirs ---" | Add-Content "$o\app-log.txt"
           Get-ChildItem "$env:APPDATA" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'ANJZ|anjz' } | Select-Object FullName | Out-String | Add-Content "$o\app-log.txt"
 
-      - name: 10 upload artifacts
+      - name: 10 publish shots into this repo
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "shots/run-${{ github.run_id }}"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" -Filter *.png -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
+          Get-ChildItem "$env:GITHUB_WORKSPACE\out" -Filter *.txt -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
+          Get-ChildItem $dir | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
+          git config user.name "anjz-harness"
+          git config user.email "anjz-harness@users.noreply.github.com"
+          git add shots
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { "nothing new to publish" } else {
+            git commit -m "screenshots from run ${{ github.run_id }} [skip ci]"
+            git push
+          }
+
+      - name: 11 summary
+        if: always()
+        shell: pwsh
+        run: |
+          $o = "$env:GITHUB_WORKSPACE\out"
+          $lines = @("## ANJZ on windows-latest", "", '```')
+          foreach ($f in @("verify.txt", "install.txt", "exe-search.txt")) {
+            $p = Join-Path $o $f
+            if (Test-Path $p) { $lines += "--- $f ---"; $lines += (Get-Content $p | Select-Object -First 15) }
+          }
+          $cl = Join-Path $o "shots\capture-log.txt"
+          if (Test-Path $cl) { $lines += "--- capture-log.txt ---"; $lines += (Get-Content $cl) }
+          $lines += '```'
+          ($lines -join "`n") | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
+      - name: 12 upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
