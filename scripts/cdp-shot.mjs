@@ -102,7 +102,7 @@ try {
     writeFileSync(`${outDir}/cdp-${w}x${h}.png`, Buffer.from(shot.data, 'base64'));
     log(`saved cdp-${w}x${h}.png`);
   }
-  // ---- panels: assistant tab, then the update check ----
+  // ---- panels: open settings by clicking its real control, then the update check ----
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 813, deviceScaleFactor: 1, mobile: false });
   await sleep(800);
 
@@ -111,24 +111,64 @@ try {
     writeFileSync(`${outDir}/${name}.png`, Buffer.from(s2.data, 'base64'));
     log('saved', `${name}.png`);
   };
+  const evalJs = async (expr, awaitPromise = false) => {
+    const r = await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise });
+    return r.result ? r.result.value : undefined;
+  };
 
-  await cdp.send('Runtime.evaluate', { expression: "document.getElementById('gear').classList.remove('hide'); if (typeof openGear === 'function') openGear('assistant');" });
+  // a compact map of the UI so the next run can target real controls
+  const domMap = await evalJs(`(() => {
+    const out = [];
+    document.querySelectorAll('[id],[role=button],button,[title],[aria-label]').forEach(e => {
+      const r = e.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      out.push([e.tagName.toLowerCase(), e.id || '', (e.getAttribute('title') || e.getAttribute('aria-label') || '').slice(0, 30), (e.innerText || '').replace(/\\s+/g, ' ').slice(0, 30), Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' | '));
+    });
+    return out.join('\\n');
+  })()`);
+  writeFileSync(`${outDir}/dom-map.txt`, domMap || '');
+  log('dom map lines:', (domMap || '').split('\n').length);
+
+  // open settings the way a user does: click the control that mentions settings / gear
+  const opened = await evalJs(`(() => {
+    const cands = [...document.querySelectorAll('[id],[title],[aria-label],[data-act],[data-tab]')].filter(e => {
+      const r = e.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return false;
+      const blob = [e.id, e.getAttribute('title'), e.getAttribute('aria-label'), e.getAttribute('data-act'), e.className].join(' ');
+      return /gear|setting|إعدادات/i.test(blob) && !/gearBody|gearTabs|gearX/.test(e.id || '');
+    });
+    if (!cands.length) return 'no-candidate';
+    cands[0].click();
+    return 'clicked:' + (cands[0].id || cands[0].className).slice(0, 40);
+  })()`);
+  log('open settings:', opened);
   await sleep(1500);
   await shotNow('panel-assistant');
-  const asst = await cdp.send('Runtime.evaluate', { expression: "document.getElementById('gearBody') ? document.getElementById('gearBody').innerText : ''", returnByValue: true });
-  writeFileSync(`${outDir}/panel-assistant.txt`, (asst.result && asst.result.value) || '');
-  log('assistant panel text length:', ((asst.result && asst.result.value) || '').length);
 
-  await cdp.send('Runtime.evaluate', { expression: "if (typeof openGear === 'function') openGear('upd');" });
+  const tabs = await evalJs("var t=document.getElementById('gearTabs'); t ? t.innerText : ''");
+  log('settings tabs:', JSON.stringify(tabs));
+
+  // switch to the updates tab
+  const switched = await evalJs(`(() => {
+    const t = document.getElementById('gearTabs');
+    if (!t) return 'no-tabs';
+    const b = [...t.querySelectorAll('button')].find(x => /تحديثات/.test(x.innerText));
+    if (!b) return 'no-update-tab';
+    b.click();
+    return 'clicked-update-tab';
+  })()`);
+  log('switch to updates tab:', switched);
+
   let upText = '';
   for (let i = 0; i < 40; i++) {
     await sleep(1000);
-    const r = await cdp.send('Runtime.evaluate', { expression: "var e=document.getElementById('upOut'); e ? e.textContent : ''", returnByValue: true });
-    upText = (r.result && r.result.value) || '';
+    upText = (await evalJs("var e=document.getElementById('upOut'); e ? e.textContent : ''")) || '';
     if (upText && !/بفحص/.test(upText)) break;
   }
   writeFileSync(`${outDir}/update-check.txt`, upText);
   log('update check says:', upText);
+  const bodyText = (await evalJs("var b=document.getElementById('gearBody'); b ? b.innerText : ''")) || '';
+  writeFileSync(`${outDir}/panel-text.txt`, bodyText);
   await shotNow('panel-update');
 
   ws.close();
