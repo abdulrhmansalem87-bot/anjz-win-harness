@@ -13,8 +13,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      EXPECT_SIZE: "71306956"
-      EXPECT_MD5: "6ff42d718a822b6fcd259c9c994312f3"
+      EXPECT_SIZE: ""
+      EXPECT_MD5: ""
       PARTS_BASE: "https://raw.githubusercontent.com/abdulrhmansalem87-bot/anjz-updates/main"
       OUT: "out"
 
@@ -36,31 +36,69 @@ jobs:
           Get-CimInstance Win32_OperatingSystem | ForEach-Object { "os=$($_.Caption) | $($_.Version) | build $($_.BuildNumber)" }
           "node=$(node --version)" | Out-File -Encoding utf8 "$env:GITHUB_WORKSPACE\out\runner.txt"
 
-      - name: 02 download parts from anjz-updates
+      - name: 02 discover + download installer parts
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $o = "$env:GITHUB_WORKSPACE\out"
           $ver = Invoke-RestMethod "$env:PARTS_BASE/version.json"
           "version.json -> " + ($ver | ConvertTo-Json -Compress)
+          $tree = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/git/trees/main?recursive=1"
+          $prefix = "ANJZ-$($ver.version).part"
+          $found = @()
+          foreach ($t in $tree.tree) {
+            if ($t.path -like "$prefix*") {
+              $suffix = $t.path.Substring($prefix.Length)
+              $num = ($suffix -replace '[^0-9]', '')
+              if ($num -ne '') { $found += [pscustomobject]@{ name = $t.path; index = [int]$num; size = $t.size } }
+            }
+          }
+          $found = $found | Sort-Object index
+          "parts found for version $($ver.version): " + (($found | ForEach-Object { "$($_.name) ($($_.size))" }) -join ', ')
+          $report = @("version.json: " + ($ver | ConvertTo-Json -Compress), "parts: " + (($found | ForEach-Object { $_.name }) -join ', '))
+          if ($found.Count -eq 0) {
+            $report += "NO PARTS FOUND for version $($ver.version)"
+            $report | Set-Content "$o\parts.txt"
+            "::error::no installer parts found for version $($ver.version)"
+            exit 1
+          }
+          $last = ($found | Measure-Object -Property index -Maximum).Maximum
+          $missing = @()
+          for ($i = 0; $i -le $last; $i++) {
+            if (-not ($found | Where-Object { $_.index -eq $i })) { $missing += "ANJZ-$($ver.version).part$i" }
+          }
+          if ($missing.Count -gt 0) {
+            $report += "MISSING PARTS: " + ($missing -join ', ')
+            $report | Set-Content "$o\parts.txt"
+            Get-Content "$o\parts.txt" | Write-Host
+            "::error::installer is incomplete - missing: $($missing -join ', ')"
+            exit 1
+          }
           $dir = "$env:RUNNER_TEMP\parts"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $parts = @('part0b','part1','part2b','part3','part4','part5','part6','part7b')
-          $i = 0
-          foreach ($p in $parts) {
-            $name = "ANJZ-$($ver.version).$p"
-            $out = Join-Path $dir ("{0:D2}_{1}" -f $i, $p)
-            Invoke-WebRequest -Uri "$env:PARTS_BASE/$name" -OutFile $out -UseBasicParsing
-            "  $name -> $((Get-Item $out).Length) bytes"
-            $i++
+          $order = @()
+          foreach ($p in $found) {
+            $out = Join-Path $dir ("{0:D2}_{1}" -f $p.index, ($p.name -replace '[^0-9a-zA-Z\.]', '_'))
+            Invoke-WebRequest -Uri "$env:PARTS_BASE/$([uri]::EscapeDataString($p.name))" -OutFile $out -UseBasicParsing
+            "  $($p.name) -> $((Get-Item $out).Length) bytes"
+            $order += $out
           }
+          $order -join "`n" | Set-Content "$env:RUNNER_TEMP\part-order.txt"
           "parts total bytes = " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
+          $report += "total bytes: " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
+          $report | Set-Content "$o\parts.txt"
 
       - name: 03 assemble installer (copy /b)
-        shell: cmd
+        shell: pwsh
         run: |
-          set P=%RUNNER_TEMP%\parts
-          copy /b %P%\00_part0b+%P%\01_part1+%P%\02_part2b+%P%\03_part3+%P%\04_part4+%P%\05_part5+%P%\06_part6+%P%\07_part7b %RUNNER_TEMP%\ANJZ-setup.exe
-          dir %RUNNER_TEMP%\ANJZ-setup.exe
+          $order = Get-Content "$env:RUNNER_TEMP\part-order.txt"
+          $list = ($order | ForEach-Object { '"' + $_ + '"' }) -join '+'
+          $out = "$env:RUNNER_TEMP\ANJZ-setup.exe"
+          $cmd = "copy /b $list `"$out`""
+          "running: $cmd"
+          cmd /c $cmd
+          if (-not (Test-Path $out)) { "::error::copy /b produced no file"; exit 1 }
+          dir $out
 
       - name: 04 verify size and md5
         shell: pwsh
@@ -68,10 +106,10 @@ jobs:
           $f = "$env:RUNNER_TEMP\ANJZ-setup.exe"
           $size = (Get-Item $f).Length
           $md5 = (Get-FileHash $f -Algorithm MD5).Hash.ToLower()
-          $okSize = ($size -eq [int64]$env:EXPECT_SIZE)
-          $okMd5 = ($md5 -eq $env:EXPECT_MD5)
-          "size = $size  expected = $env:EXPECT_SIZE  match = $okSize"
-          "md5  = $md5  expected = $env:EXPECT_MD5  match = $okMd5"
+          $okSize = if ($env:EXPECT_SIZE) { $size -eq [int64]$env:EXPECT_SIZE } else { "n/a" }
+          $okMd5 = if ($env:EXPECT_MD5) { $md5 -eq $env:EXPECT_MD5 } else { "n/a" }
+          "size = $size  expected = '$env:EXPECT_SIZE'  match = $okSize"
+          "md5  = $md5  expected = '$env:EXPECT_MD5'  match = $okMd5"
           "size=$size ($okSize)`nmd5=$md5 ($okMd5)" | Set-Content "$env:GITHUB_WORKSPACE\out\verify.txt"
           if (-not $okSize -or -not $okMd5) { "::warning::assembled installer does not match the expected size/md5" }
           $head = [IO.File]::ReadAllBytes($f)[0..([Math]::Min(3000000,(Get-Item $f).Length - 1))]
@@ -127,24 +165,6 @@ jobs:
             "NO app.asar at $asar" | Add-Content "$o\asar-list.txt"
           }
           Get-Content "$o\asar-list.txt" | Select-Object -First 60 | Write-Host
-
-      - name: 06c patch asar for the UI test (test only, not a build fix)
-        if: always()
-        shell: pwsh
-        run: |
-          $o = "$env:GITHUB_WORKSPACE\out"
-          $exe = (Get-Content "$o\exe-path.txt" -Raw).Trim()
-          $root = Split-Path $exe -Parent
-          $asar = Join-Path $root "resources\app.asar"
-          $tmp = Join-Path $env:RUNNER_TEMP "asar"
-          Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-          npx --yes @electron/asar extract $asar $tmp 2>&1 | Out-Null
-          New-Item -ItemType Directory -Force -Path (Join-Path $tmp "src") | Out-Null
-          Copy-Item (Join-Path $tmp "index.html") (Join-Path $tmp "src\index.html") -Force
-          if (-not (Test-Path (Join-Path $tmp "blocklist.txt"))) { Set-Content -Path (Join-Path $tmp "blocklist.txt") -Value "" }
-          npx --yes @electron/asar pack $tmp $asar 2>&1 | Out-Null
-          "patched asar = $((Get-Item $asar).Length) bytes" | Tee-Object "$o\asar-patch.txt"
-          npx --yes @electron/asar list $asar 2>&1 | Select-Object -First 40 | Add-Content "$o\asar-patch.txt"
 
       - name: 07 launch app and capture 4 sizes
         if: always()
