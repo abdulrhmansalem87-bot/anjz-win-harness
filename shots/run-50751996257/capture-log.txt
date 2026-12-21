@@ -1,0 +1,30 @@
+[07:33:16] desktop before = 1024x768
+[07:33:17] EnumDisplaySettings failed
+[07:33:17] EnumDisplaySettings failed
+[07:33:17] EnumDisplaySettings failed
+[07:33:19] desktop after = 1024x768
+[07:33:19] launching: C:\Users\runneradmin\AppData\Local\Programs\ANJZ\ANJZ.exe
+[07:33:19] started pid=2920
+[07:33:21] window from process: 66068
+[07:33:21] window: 2920|66068|v|أنجز
+[07:33:21] window: 1420|262252|v|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[07:33:21] window: 7664|65682|v|System Properties
+[07:33:21] window: 7580|65772|v|Program Manager
+[07:33:21] settling 15 s
+[07:33:39] 1440x813 : requested client 1440x813, actual client 1440x813
+[07:33:40] 1440x813 : PrintWindow try 1 ok=True black=0
+[07:33:41] 1440x813 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1440x813.png (1440x813, black=0, try=1)
+[07:33:41] 1440x813 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1440x813.png (1024x768, black=0)
+[07:33:42] 1920x1080 : requested client 1920x1080, actual client 1920x1080
+[07:33:43] 1920x1080 : PrintWindow try 1 ok=True black=0
+[07:33:43] 1920x1080 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1920x1080.png (1920x1080, black=0, try=1)
+[07:33:43] 1920x1080 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1920x1080.png (1024x768, black=0)
+[07:33:45] 1366x768 : requested client 1366x768, actual client 1366x768
+[07:33:46] 1366x768 : PrintWindow try 1 ok=True black=0
+[07:33:46] 1366x768 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1366x768.png (1366x768, black=0, try=1)
+[07:33:46] 1366x768 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1366x768.png (1024x768, black=0)
+[07:33:47] 1280x720 : requested client 1280x720, actual client 1280x720
+[07:33:49] 1280x720 : PrintWindow try 1 ok=True black=0
+[07:33:49] 1280x720 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1280x720.png (1280x720, black=0, try=1)
+[07:33:49] 1280x720 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1280x720.png (1024x768, black=0)
+[07:33:49] app alive at end = True

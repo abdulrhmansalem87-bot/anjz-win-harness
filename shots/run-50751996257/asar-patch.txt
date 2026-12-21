@@ -1,0 +1,16 @@
+patched asar = 3395342 bytes
+\blocklist.txt
+\fb-session.js
+\index.html
+\lib
+\lib\address.js
+\lib\mcp-stdio.js
+\lib\mcp.js
+\main.js
+\package.json
+\preload.js
+\src
+\src\index.html
+\vendor
+\vendor\pdf.js
+\vendor\pdf.worker.js
