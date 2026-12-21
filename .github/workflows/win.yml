@@ -111,6 +111,23 @@ jobs:
           $pick = $found | Sort-Object Length -Descending | Select-Object -First 1
           if ($pick) { $pick.FullName | Set-Content "$env:GITHUB_WORKSPACE\out\exe-path.txt"; "picked: $($pick.FullName)" } else { "::error::no ANJZ exe found after install" }
 
+      - name: 06b inspect app.asar contents
+        if: always()
+        shell: pwsh
+        run: |
+          $o = "$env:GITHUB_WORKSPACE\out"
+          $exe = (Get-Content "$o\exe-path.txt" -Raw).Trim()
+          $root = Split-Path $exe -Parent
+          "install root = $root" | Tee-Object "$o\asar-list.txt"
+          Get-ChildItem "$root\resources" -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Add-Content "$o\asar-list.txt"
+          $asar = Join-Path $root "resources\app.asar"
+          if (Test-Path $asar) {
+            npx --yes @electron/asar list $asar 2>&1 | Select-Object -First 300 | Add-Content "$o\asar-list.txt"
+          } else {
+            "NO app.asar at $asar" | Add-Content "$o\asar-list.txt"
+          }
+          Get-Content "$o\asar-list.txt" | Select-Object -First 60 | Write-Host
+
       - name: 07 launch app and capture 4 sizes
         if: always()
         shell: pwsh
