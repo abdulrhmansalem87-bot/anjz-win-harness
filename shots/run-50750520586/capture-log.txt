@@ -1,0 +1,29 @@
+[07:22:48] desktop before = 1024x768
+[07:22:48] EnumDisplaySettings failed
+[07:22:48] EnumDisplaySettings failed
+[07:22:48] EnumDisplaySettings failed
+[07:22:50] desktop after = 1024x768
+[07:22:50] launching: C:\Users\runneradmin\AppData\Local\Programs\ANJZ\ANJZ.exe
+[07:22:50] started pid=2760
+[07:22:52] window from process: 458864
+[07:22:52] window: 2760|458864|v|ANJZ
+[07:22:52] window: 10180|262616|v|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+[07:22:52] window: 5700|65714|v|Program Manager
+[07:22:52] settling 15 s
+[07:23:11] 1440x813 : requested client 1440x813, actual client 1440x813
+[07:23:12] 1440x813 : PrintWindow try 1 ok=True black=0
+[07:23:12] 1440x813 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1440x813.png (1440x813, black=0, try=1)
+[07:23:12] 1440x813 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1440x813.png (1024x768, black=0)
+[07:23:14] 1920x1080 : requested client 1920x1080, actual client 1920x1080
+[07:23:15] 1920x1080 : PrintWindow try 1 ok=True black=0.011
+[07:23:15] 1920x1080 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1920x1080.png (1920x1080, black=0.011, try=1)
+[07:23:15] 1920x1080 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1920x1080.png (1024x768, black=0)
+[07:23:17] 1366x768 : requested client 1366x768, actual client 1366x768
+[07:23:18] 1366x768 : PrintWindow try 1 ok=True black=0
+[07:23:18] 1366x768 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1366x768.png (1366x768, black=0, try=1)
+[07:23:18] 1366x768 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1366x768.png (1024x768, black=0)
+[07:23:19] 1280x720 : requested client 1280x720, actual client 1280x720
+[07:23:21] 1280x720 : PrintWindow try 1 ok=True black=0
+[07:23:21] 1280x720 : saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\win-1280x720.png (1280x720, black=0, try=1)
+[07:23:21] 1280x720 : desktop saved D:\a\anjz-win-harness\anjz-win-harness\out\shots\desktop-1280x720.png (1024x768, black=0.001)
+[07:23:21] app alive at end = True

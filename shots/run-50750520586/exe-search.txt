@@ -1,0 +1,2 @@
+exe: C:\Users\runneradmin\AppData\Local\Programs\ANJZ\ANJZ.exe  177038336 bytes  12/21/2026 06:54:54
+main.js: C:\Program Files\nodejs\node_modules\npm\node_modules\qrcode-terminal\lib\main.js

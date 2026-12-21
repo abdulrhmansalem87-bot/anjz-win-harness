@@ -1,0 +1,2 @@
+
+gateway on http://127.0.0.1:59368/mcp
