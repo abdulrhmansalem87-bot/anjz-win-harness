@@ -102,6 +102,35 @@ try {
     writeFileSync(`${outDir}/cdp-${w}x${h}.png`, Buffer.from(shot.data, 'base64'));
     log(`saved cdp-${w}x${h}.png`);
   }
+  // ---- panels: assistant tab, then the update check ----
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 813, deviceScaleFactor: 1, mobile: false });
+  await sleep(800);
+
+  const shotNow = async (name) => {
+    const s2 = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    writeFileSync(`${outDir}/${name}.png`, Buffer.from(s2.data, 'base64'));
+    log('saved', `${name}.png`);
+  };
+
+  await cdp.send('Runtime.evaluate', { expression: "document.getElementById('gear').classList.remove('hide'); if (typeof openGear === 'function') openGear('assistant');" });
+  await sleep(1500);
+  await shotNow('panel-assistant');
+  const asst = await cdp.send('Runtime.evaluate', { expression: "document.getElementById('gearBody') ? document.getElementById('gearBody').innerText : ''", returnByValue: true });
+  writeFileSync(`${outDir}/panel-assistant.txt`, (asst.result && asst.result.value) || '');
+  log('assistant panel text length:', ((asst.result && asst.result.value) || '').length);
+
+  await cdp.send('Runtime.evaluate', { expression: "if (typeof openGear === 'function') openGear('upd');" });
+  let upText = '';
+  for (let i = 0; i < 40; i++) {
+    await sleep(1000);
+    const r = await cdp.send('Runtime.evaluate', { expression: "var e=document.getElementById('upOut'); e ? e.textContent : ''", returnByValue: true });
+    upText = (r.result && r.result.value) || '';
+    if (upText && !/بفحص/.test(upText)) break;
+  }
+  writeFileSync(`${outDir}/update-check.txt`, upText);
+  log('update check says:', upText);
+  await shotNow('panel-update');
+
   ws.close();
   process.exit(0);
 } catch (e) {
