@@ -1,0 +1,6 @@
+
+DevTools listening on ws://127.0.0.1:9222/devtools/browser/d5ad5ed6-11cc-4fa4-8603-b340642a5b02
+Blocklist load error: ENOENT, blocklist.txt not found in C:\Users\runneradmin\AppData\Local\Programs\ANJZ\resources\app.asar
+(node:5260) electron: Failed to load URL: file:///C:/Users/runneradmin/AppData/Local/Programs/ANJZ/resources/app.asar/src/index.html with error: ERR_FILE_NOT_FOUND
+(Use `ANJZ --trace-warnings ...` to show where the warning was created)
+[5260:1221/072836.795:ERROR:interface_endpoint_client.cc(707)] Message 0 rejected by interface blink.mojom.WidgetHost
