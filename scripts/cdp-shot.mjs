@@ -129,6 +129,14 @@ try {
   writeFileSync(`${outDir}/dom-map.txt`, domMap || '');
   log('dom map lines:', (domMap || '').split('\n').length);
 
+  // the app's own update check, through its own bridge (same call the settings panel makes)
+  let bridge = '';
+  try {
+    bridge = await evalJs("window.anjzBrowser && window.anjzBrowser.srcCheck ? window.anjzBrowser.srcCheck().then(r => JSON.stringify(r)) : 'no-srcCheck-bridge'", true);
+  } catch (e) { bridge = 'bridge-error: ' + e.message; }
+  writeFileSync(`${outDir}/update-check.txt`, String(bridge));
+  log('srcCheck says:', bridge);
+
   // open settings the way a user does: click the control that mentions settings / gear
   const opened = await evalJs(`(() => {
     const cands = [...document.querySelectorAll('[id],[title],[aria-label],[data-act],[data-tab]')].filter(e => {
@@ -165,7 +173,7 @@ try {
     upText = (await evalJs("var e=document.getElementById('upOut'); e ? e.textContent : ''")) || '';
     if (upText && !/بفحص/.test(upText)) break;
   }
-  writeFileSync(`${outDir}/update-check.txt`, upText);
+  writeFileSync(`${outDir}/update-check-panel.txt`, upText);
   log('update check says:', upText);
   const bodyText = (await evalJs("var b=document.getElementById('gearBody'); b ? b.innerText : ''")) || '';
   writeFileSync(`${outDir}/panel-text.txt`, bodyText);
