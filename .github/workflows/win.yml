@@ -32,6 +32,9 @@ jobs:
           Get-CimInstance Win32_VideoController | ForEach-Object { "gpu=$($_.Name) | $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" }
           Add-Type -AssemblyName System.Windows.Forms
           "screen=$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+          Get-CimInstance Win32_VideoController | ForEach-Object { "gpu=$($_.Name) | $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" }
+          Get-CimInstance Win32_OperatingSystem | ForEach-Object { "os=$($_.Caption) | $($_.Version) | build $($_.BuildNumber)" }
+          "node=$(node --version)" | Out-File -Encoding utf8 "$env:GITHUB_WORKSPACE\out\runner.txt"
 
       - name: 02 download parts from anjz-updates
         shell: pwsh
@@ -120,7 +123,10 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          npm install ws --no-audit --no-fund --silent 2>&1 | Out-Null
           node "$env:GITHUB_WORKSPACE\scripts\cdp-shot.mjs" 9222 "$env:GITHUB_WORKSPACE\out\shots"
+          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" | Select-Object Name, Length | Format-Table -AutoSize
 
       - name: 09 collect app logs
         if: always()
@@ -144,7 +150,7 @@ jobs:
         run: |
           $dir = "shots/run-${{ github.run_id }}"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" -Filter *.png -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
+          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" -File -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
           Get-ChildItem "$env:GITHUB_WORKSPACE\out" -Filter *.txt -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
           Get-ChildItem $dir | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
           git config user.name "anjz-harness"
@@ -162,7 +168,7 @@ jobs:
         run: |
           $o = "$env:GITHUB_WORKSPACE\out"
           $lines = @("## ANJZ on windows-latest", "", '```')
-          foreach ($f in @("verify.txt", "install.txt", "exe-search.txt")) {
+          foreach ($f in @("runner.txt", "verify.txt", "install.txt", "exe-search.txt")) {
             $p = Join-Path $o $f
             if (Test-Path $p) { $lines += "--- $f ---"; $lines += (Get-Content $p | Select-Object -First 15) }
           }
