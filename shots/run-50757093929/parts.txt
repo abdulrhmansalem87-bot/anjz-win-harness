@@ -1,0 +1,3 @@
+version.json: {"version":163,"rev":1,"dir":"","note":"ANJZ 163","md5_main":"73e6c49878c212adcdcac6bd55361652","md5_preload":"a0f147941d4961c3d8f08652d72f4f75","md5_index":"39ed85489990acf5f4a94225fa87a5db"}
+source: release chunks ANJZ-163.3.zip0 + ANJZ-163.3.zip1 + ANJZ-163.2.zip2
+downloaded bytes: 71298651
