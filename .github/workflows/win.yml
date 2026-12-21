@@ -37,7 +37,7 @@ jobs:
           Get-CimInstance Win32_OperatingSystem | ForEach-Object { "os=$($_.Caption) | $($_.Version) | build $($_.BuildNumber)" }
           "node=$(node --version)" | Out-File -Encoding utf8 "$env:GITHUB_WORKSPACE\out\runner.txt"
 
-      - name: 02 obtain installer (release asset, else 8 parts)
+      - name: 02 obtain installer (release asset or branch parts)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -45,32 +45,60 @@ jobs:
           $ver = Invoke-RestMethod "$env:PARTS_BASE/version.json"
           "version.json -> " + ($ver | ConvertTo-Json -Compress)
           $out = "$env:RUNNER_TEMP\ANJZ-setup.exe"
+          $dir = "$env:RUNNER_TEMP\parts"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $report = @("version.json: " + ($ver | ConvertTo-Json -Compress))
+          $order = @()
 
-          # 1) a single installer asset on a Release wins
-          $asset = $null; $assetRelease = $null
-          try {
-            $rels = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/releases"
-          } catch { $rels = @() }
-          foreach ($r in $rels) {
-            foreach ($a in $r.assets) {
-              if ($a.name -match '\.exe$') { $asset = $a; $assetRelease = $r; break }
-            }
-            if ($asset) { break }
-          }
+          $assets = @()
+          try { $rels = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/releases?per_page=10" } catch { $rels = @() }
+          foreach ($r in $rels) { if (-not $r.draft) { foreach ($a in $r.assets) { $assets += $a } } }
+          "release assets: " + (($assets | ForEach-Object { "$($_.name) ($($_.size))" }) -join ', ')
 
-          if ($asset) {
-            "release asset: $($asset.name)  $($asset.size) bytes  from $($assetRelease.tag_name)"
-            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $out -UseBasicParsing
+          $exe = $assets | Where-Object { $_.name -match '\.exe$' } | Select-Object -First 1
+          if ($exe) {
+            "single installer asset: $($exe.name)  $($exe.size) bytes"
+            Invoke-WebRequest -Uri $exe.browser_download_url -OutFile $out -UseBasicParsing
             "downloaded $((Get-Item $out).Length) bytes"
-            $report += "source: release asset $($asset.name) ($($asset.size) bytes) tag $($assetRelease.tag_name)"
-            "release-asset" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
+            $report += "source: release asset $($exe.name)"
+            "single" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
             $report | Set-Content "$o\parts.txt"
             exit 0
           }
 
-          # 2) otherwise the 8 parts on the branch
-          "parts" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
+          $chunks = @()
+          foreach ($a in $assets) {
+            if ($a.name -match '\.(zip|part)(\d+)$') {
+              $chunks += [pscustomobject]@{ name = $a.name; index = [int]$Matches[2]; url = $a.browser_download_url; size = $a.size }
+            }
+          }
+          if ($chunks.Count -gt 0) {
+            $chunks = $chunks | Sort-Object index
+            "release chunks in order: " + (($chunks | ForEach-Object { "$($_.index):$($_.name)" }) -join ' + ')
+            $missing = @()
+            for ($i = 0; $i -lt $chunks.Count; $i++) { if ($chunks[$i].index -ne $i) { $missing += "chunk $i" } }
+            if ($missing.Count -gt 0) {
+              $report += "CHUNK GAPS: " + ($missing -join ', ')
+              $report | Set-Content "$o\parts.txt"
+              "::error::release chunk sequence has gaps: $($missing -join ', ')"
+              exit 1
+            }
+            $i = 0
+            foreach ($c in $chunks) {
+              $dst = Join-Path $dir ("{0:D2}_{1}" -f $i, ($c.name -replace '[^0-9a-zA-Z\.]', '_'))
+              Invoke-WebRequest -Uri $c.url -OutFile $dst -UseBasicParsing
+              "  $($c.name) -> $((Get-Item $dst).Length) bytes"
+              $order += $dst
+              $i++
+            }
+            $order -join "`n" | Set-Content "$env:RUNNER_TEMP\part-order.txt"
+            $report += "source: release chunks " + (($chunks | ForEach-Object { $_.name }) -join ' + ')
+            $report += "downloaded bytes: " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
+            "concat" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
+            $report | Set-Content "$o\parts.txt"
+            exit 0
+          }
+
           $tree = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/git/trees/main?recursive=1"
           $prefix = "ANJZ-$($ver.version).part"
           $found = @()
@@ -82,11 +110,10 @@ jobs:
             }
           }
           $found = $found | Sort-Object index
-          "parts found for version $($ver.version): " + (($found | ForEach-Object { "$($_.name) ($($_.size))" }) -join ', ')
-          $report += "source: parts on branch"
-          $report += "parts: " + (($found | ForEach-Object { $_.name }) -join ', ')
+          "branch parts: " + (($found | ForEach-Object { $_.name }) -join ', ')
+          $report += "source: branch parts"
           if ($found.Count -eq 0) {
-            $report += "NO PARTS FOUND and NO RELEASE ASSET for version $($ver.version)"
+            $report += "NO RELEASE ASSETS AND NO BRANCH PARTS for version $($ver.version)"
             $report | Set-Content "$o\parts.txt"
             "::error::no installer source found for version $($ver.version)"
             exit 1
@@ -104,9 +131,6 @@ jobs:
             "::error::installer is incomplete - missing: $($missing -join ', ')"
             exit 1
           }
-          $dir = "$env:RUNNER_TEMP\parts"
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $order = @()
           foreach ($p in $found) {
             $dst = Join-Path $dir ("{0:D2}_{1}" -f $p.index, ($p.name -replace '[^0-9a-zA-Z\.]', '_'))
             Invoke-WebRequest -Uri "$env:PARTS_BASE/$([uri]::EscapeDataString($p.name))" -OutFile $dst -UseBasicParsing
@@ -114,18 +138,17 @@ jobs:
             $order += $dst
           }
           $order -join "`n" | Set-Content "$env:RUNNER_TEMP\part-order.txt"
-          $total = (Get-ChildItem $dir | Measure-Object Length -Sum).Sum
-          "parts total bytes = $total"
-          $report += "total bytes: $total"
+          $report += "downloaded bytes: " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
+          "concat" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
           $report | Set-Content "$o\parts.txt"
 
-      - name: 03 assemble installer (copy /b) when it came as parts
+      - name: 03 assemble installer (copy /b) when it came in chunks
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP\ANJZ-setup.exe"
           $mode = (Get-Content "$env:RUNNER_TEMP\source-mode.txt" -Raw).Trim()
-          if ($mode -eq 'release-asset') {
-            "installer came as a single release asset - no assembly needed"
+          if ($mode -eq 'single') {
+            "installer came as one asset - no assembly needed"
             dir $out
             exit 0
           }
