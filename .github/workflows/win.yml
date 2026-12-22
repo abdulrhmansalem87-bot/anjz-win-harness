@@ -1,305 +1,119 @@
-name: anjz-windows-harness
+name: ANJZ Windows installer test
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   anjz-win:
     runs-on: windows-latest
-    timeout-minutes: 40
-    env:
-      EXPECT_SIZE: "71298651"
-      EXPECT_MD5: "40f7659fcee7e462108de8fe41b0ee2a"
-      EXPECT_PARTS: "8"
-      PARTS_BASE: "https://raw.githubusercontent.com/abdulrhmansalem87-bot/anjz-updates/main"
-      OUT: "out"
-
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: 01 runner facts
+      - name: Prepare output directory
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\out\shots" | Out-Null
-          "node=$(node --version)"
-          $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
-          "user=$env:USERNAME admin=$admin session=$((Get-Process -Id $PID).SessionId)"
-          Get-CimInstance Win32_OperatingSystem | ForEach-Object { "os=$($_.Caption) | $($_.Version) | build $($_.BuildNumber)" }
-          Get-CimInstance Win32_VideoController | ForEach-Object { "gpu=$($_.Name) | $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" }
-          Add-Type -AssemblyName System.Windows.Forms
-          "screen=$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
-          Get-CimInstance Win32_VideoController | ForEach-Object { "gpu=$($_.Name) | $($_.CurrentHorizontalResolution)x$($_.CurrentVerticalResolution)" }
-          Get-CimInstance Win32_OperatingSystem | ForEach-Object { "os=$($_.Caption) | $($_.Version) | build $($_.BuildNumber)" }
-          "node=$(node --version)" | Out-File -Encoding utf8 "$env:GITHUB_WORKSPACE\out\runner.txt"
+        run: New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\out\shots" | Out-Null
 
-      - name: 02 obtain installer (release asset or branch parts)
+      - name: Download and verify installer 180
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $o = "$env:GITHUB_WORKSPACE\out"
-          $ver = Invoke-RestMethod "$env:PARTS_BASE/version.json"
-          "version.json -> " + ($ver | ConvertTo-Json -Compress)
-          $out = "$env:RUNNER_TEMP\ANJZ-setup.exe"
-          $dir = "$env:RUNNER_TEMP\parts"
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          $report = @("version.json: " + ($ver | ConvertTo-Json -Compress))
-          $order = @()
+          $url = 'https://github.com/abdulrhmansalem87-bot/anjz-updates/releases/download/v1.9.9/ANJZ-180-Setup.exe'
+          $file = "$env:RUNNER_TEMP\ANJZ-180-Setup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
+          $size = (Get-Item $file).Length
+          $sha256 = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedSize = [int64]109517917
+          $expectedSha256 = 'eeb7ca9c2b058818c56cfef1ddece1292337832303576e8d54d913a8269ebb5a'
+          $report = @("version=180 (v1.9.9)", "size=$size expected=$expectedSize match=$($size -eq $expectedSize)", "sha256=$sha256 expected=$expectedSha256 match=$($sha256 -eq $expectedSha256)")
+          $report | Set-Content -Encoding utf8 "$env:GITHUB_WORKSPACE\out\verify.txt"
+          $report | ForEach-Object { Write-Host $_ }
+          if ($size -ne $expectedSize -or $sha256 -ne $expectedSha256) { throw 'Installer size or SHA-256 did not match the expected release.' }
 
-          $assets = @()
-          try { $rels = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/releases?per_page=10" } catch { $rels = @() }
-          foreach ($r in $rels) { if (-not $r.draft) { foreach ($a in $r.assets) { $assets += $a } } }
-          "release assets: " + (($assets | ForEach-Object { "$($_.name) ($($_.size))" }) -join ', ')
-
-          $exe = $assets | Where-Object { $_.name -match '\.exe$' } | Select-Object -First 1
-          if ($exe) {
-            "single installer asset: $($exe.name)  $($exe.size) bytes"
-            Invoke-WebRequest -Uri $exe.browser_download_url -OutFile $out -UseBasicParsing
-            "downloaded $((Get-Item $out).Length) bytes"
-            $report += "source: release asset $($exe.name)"
-            "single" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
-            $report | Set-Content "$o\parts.txt"
-            exit 0
-          }
-
-          $chunks = @()
-          foreach ($a in $assets) {
-            if ($a.name -match '\.(zip|part)(\d+)$') {
-              $chunks += [pscustomobject]@{ name = $a.name; index = [int]$Matches[2]; url = $a.browser_download_url; size = $a.size }
-            }
-          }
-          if ($chunks.Count -gt 0) {
-            $chunks = $chunks | Sort-Object index
-            "release chunks in order: " + (($chunks | ForEach-Object { "$($_.index):$($_.name)" }) -join ' + ')
-            $missing = @()
-            for ($i = 0; $i -lt $chunks.Count; $i++) { if ($chunks[$i].index -ne $i) { $missing += "chunk $i" } }
-            if ($missing.Count -gt 0) {
-              $report += "CHUNK GAPS: " + ($missing -join ', ')
-              $report | Set-Content "$o\parts.txt"
-              "::error::release chunk sequence has gaps: $($missing -join ', ')"
-              exit 1
-            }
-            $i = 0
-            foreach ($c in $chunks) {
-              $dst = Join-Path $dir ("{0:D2}_{1}" -f $i, ($c.name -replace '[^0-9a-zA-Z\.]', '_'))
-              Invoke-WebRequest -Uri $c.url -OutFile $dst -UseBasicParsing
-              "  $($c.name) -> $((Get-Item $dst).Length) bytes"
-              $order += $dst
-              $i++
-            }
-            $order -join "`n" | Set-Content "$env:RUNNER_TEMP\part-order.txt"
-            $report += "source: release chunks " + (($chunks | ForEach-Object { $_.name }) -join ' + ')
-            $report += "downloaded bytes: " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
-            "concat" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
-            $report | Set-Content "$o\parts.txt"
-            exit 0
-          }
-
-          $tree = Invoke-RestMethod "https://api.github.com/repos/abdulrhmansalem87-bot/anjz-updates/git/trees/main?recursive=1"
-          $prefix = "ANJZ-$($ver.version).part"
-          $found = @()
-          foreach ($t in $tree.tree) {
-            if ($t.path -like "$prefix*") {
-              $suffix = $t.path.Substring($prefix.Length)
-              $num = ($suffix -replace '[^0-9]', '')
-              if ($num -ne '') { $found += [pscustomobject]@{ name = $t.path; index = [int]$num; size = $t.size } }
-            }
-          }
-          $found = $found | Sort-Object index
-          "branch parts: " + (($found | ForEach-Object { $_.name }) -join ', ')
-          $report += "source: branch parts"
-          if ($found.Count -eq 0) {
-            $report += "NO RELEASE ASSETS AND NO BRANCH PARTS for version $($ver.version)"
-            $report | Set-Content "$o\parts.txt"
-            "::error::no installer source found for version $($ver.version)"
-            exit 1
-          }
-          $expected = [int]$env:EXPECT_PARTS
-          $last = [Math]::Max($expected - 1, ($found | Measure-Object -Property index -Maximum).Maximum)
-          $missing = @()
-          for ($i = 0; $i -le $last; $i++) {
-            if (-not ($found | Where-Object { $_.index -eq $i })) { $missing += "ANJZ-$($ver.version).part$i" }
-          }
-          if ($missing.Count -gt 0) {
-            $report += "MISSING PARTS: " + ($missing -join ', ')
-            $report | Set-Content "$o\parts.txt"
-            Get-Content "$o\parts.txt" | Write-Host
-            "::error::installer is incomplete - missing: $($missing -join ', ')"
-            exit 1
-          }
-          foreach ($p in $found) {
-            $dst = Join-Path $dir ("{0:D2}_{1}" -f $p.index, ($p.name -replace '[^0-9a-zA-Z\.]', '_'))
-            Invoke-WebRequest -Uri "$env:PARTS_BASE/$([uri]::EscapeDataString($p.name))" -OutFile $dst -UseBasicParsing
-            "  $($p.name) -> $((Get-Item $dst).Length) bytes"
-            $order += $dst
-          }
-          $order -join "`n" | Set-Content "$env:RUNNER_TEMP\part-order.txt"
-          $report += "downloaded bytes: " + ((Get-ChildItem $dir | Measure-Object Length -Sum).Sum)
-          "concat" | Set-Content "$env:RUNNER_TEMP\source-mode.txt"
-          $report | Set-Content "$o\parts.txt"
-
-      - name: 03 assemble installer (copy /b) when it came in chunks
+      - name: Silent install (NSIS /S)
         shell: pwsh
         run: |
-          $out = "$env:RUNNER_TEMP\ANJZ-setup.exe"
-          $mode = (Get-Content "$env:RUNNER_TEMP\source-mode.txt" -Raw).Trim()
-          if ($mode -eq 'single') {
-            "installer came as one asset - no assembly needed"
-            dir $out
-            exit 0
-          }
-          $order = Get-Content "$env:RUNNER_TEMP\part-order.txt"
-          $list = ($order | ForEach-Object { '"' + $_ + '"' }) -join '+'
-          $cmd = "copy /b $list `"$out`""
-          "running: $cmd"
-          cmd /c $cmd
-          if (-not (Test-Path $out)) { "::error::copy /b produced no file"; exit 1 }
-          dir $out
+          $file = "$env:RUNNER_TEMP\ANJZ-180-Setup.exe"
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath $file -ArgumentList '/S' -Wait -PassThru
+          $watch.Stop()
+          $seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
+          "version=180 (v1.9.9)`nexit_code=$($p.ExitCode)`nseconds=$seconds" | Set-Content -Encoding utf8 "$env:GITHUB_WORKSPACE\out\install.txt"
+          Write-Host "installer exit code = $($p.ExitCode), elapsed = $seconds s"
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
 
-      - name: 04 verify size and md5
+      - name: Locate installed application
+        if: always()
         shell: pwsh
         run: |
-          $f = "$env:RUNNER_TEMP\ANJZ-setup.exe"
-          $size = (Get-Item $f).Length
-          $md5 = (Get-FileHash $f -Algorithm MD5).Hash.ToLower()
-          $okSize = if ($env:EXPECT_SIZE) { $size -eq [int64]$env:EXPECT_SIZE } else { "n/a" }
-          $okMd5 = if ($env:EXPECT_MD5) { $md5 -eq $env:EXPECT_MD5 } else { "n/a" }
-          "size = $size  expected = '$env:EXPECT_SIZE'  match = $okSize"
-          "md5  = $md5  expected = '$env:EXPECT_MD5'  match = $okMd5"
-          "size=$size ($okSize)`nmd5=$md5 ($okMd5)" | Set-Content "$env:GITHUB_WORKSPACE\out\verify.txt"
-          if ($okSize -ne $true -or $okMd5 -ne $true) {
-            "::error::assembled installer does not match the expected size/md5 - this is NOT the installer the builder tested"
-            exit 1
-          }
-          $head = [IO.File]::ReadAllBytes($f)[0..([Math]::Min(3000000,(Get-Item $f).Length - 1))]
-          $txt = [Text.Encoding]::ASCII.GetString($head)
-          "nullsoft_nsis_stub = $($txt -match 'Nullsoft')"
-          "is_pe = $([char]$head[0] -eq 'M' -and [char]$head[1] -eq 'Z')"
-
-      - name: 05 silent install (NSIS /S)
-        shell: pwsh
-        run: |
-          $exe = "$env:RUNNER_TEMP\ANJZ-setup.exe"
-          $sw = [Diagnostics.Stopwatch]::StartNew()
-          $p = Start-Process -FilePath $exe -ArgumentList '/S' -Wait -PassThru
-          $sw.Stop()
-          $secs = [math]::Round($sw.Elapsed.TotalSeconds, 1)
-          "installer exit code = $($p.ExitCode) after $secs s"
-          "exit=$($p.ExitCode)`nseconds=$secs" | Set-Content "$env:GITHUB_WORKSPACE\out\install.txt"
-          Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue | Select-Object Name | Out-String | Add-Content "$env:GITHUB_WORKSPACE\out\install.txt"
-          Get-ChildItem "$env:ProgramFiles" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'ANJZ|أنجز' } | Select-Object FullName | Out-String | Add-Content "$env:GITHUB_WORKSPACE\out\install.txt"
-
-      - name: 06 locate installed exe
-        shell: pwsh
-        run: |
+          $ErrorActionPreference = 'Continue'
           $found = @()
           foreach ($root in @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
             if ($root -and (Test-Path $root)) {
-              $found += Get-ChildItem $root -Recurse -Depth 4 -Filter *.exe -ErrorAction SilentlyContinue |
-                        Where-Object { $_.Name -match '^(ANJZ|anjz)' }
+              $found += Get-ChildItem $root -Recurse -Depth 5 -Filter *.exe -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(ANJZ|anjz)' }
             }
           }
-          $found | ForEach-Object { "exe: $($_.FullName)  $($_.Length) bytes  $($_.LastWriteTime)" } | Tee-Object "$env:GITHUB_WORKSPACE\out\exe-search.txt"
-          $mainjs = @()
-          foreach ($root in @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles)) {
-            if ($root -and (Test-Path $root)) { $mainjs += Get-ChildItem $root -Recurse -Depth 6 -Filter main.js -ErrorAction SilentlyContinue }
-          }
-          $mainjs | ForEach-Object { "main.js: $($_.FullName)" } | Tee-Object -Append "$env:GITHUB_WORKSPACE\out\exe-search.txt"
-          $pick = $found | Sort-Object Length -Descending | Select-Object -First 1
-          if ($pick) { $pick.FullName | Set-Content "$env:GITHUB_WORKSPACE\out\exe-path.txt"; "picked: $($pick.FullName)" } else { "::error::no ANJZ exe found after install" }
-
-      - name: 06b inspect app.asar contents
-        if: always()
-        shell: pwsh
-        run: |
-          $o = "$env:GITHUB_WORKSPACE\out"
-          $exe = (Get-Content "$o\exe-path.txt" -Raw).Trim()
-          $root = Split-Path $exe -Parent
-          "install root = $root" | Tee-Object "$o\asar-list.txt"
-          Get-ChildItem "$root\resources" -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Add-Content "$o\asar-list.txt"
-          $asar = Join-Path $root "resources\app.asar"
-          if (Test-Path $asar) {
-            npx --yes @electron/asar list $asar 2>&1 | Select-Object -First 300 | Add-Content "$o\asar-list.txt"
+          $out = "$env:GITHUB_WORKSPACE\out"
+          if ($found.Count -gt 0) {
+            $pick = $found | Sort-Object Length -Descending | Select-Object -First 1
+            $pick.FullName | Set-Content -Encoding utf8 "$out\exe-path.txt"
+            $vi = (Get-Item $pick.FullName).VersionInfo
+            "exe=$($pick.FullName)`nfile_version=$($vi.FileVersion)`nproduct_version=$($vi.ProductVersion)`nproduct_name=$($vi.ProductName)" | Set-Content -Encoding utf8 "$out\app-version.txt"
+            Get-Content "$out\app-version.txt" | Write-Host
           } else {
-            "NO app.asar at $asar" | Add-Content "$o\asar-list.txt"
+            'NO ANJZ executable found after installation' | Set-Content -Encoding utf8 "$out\exe-search.txt"
+            Write-Host 'NO ANJZ executable found after installation'
           }
-          Get-Content "$o\asar-list.txt" | Select-Object -First 60 | Write-Host
 
-      - name: 07 launch app and capture 4 sizes
+      - name: Launch for 20 seconds and capture two sizes
         if: always()
         shell: pwsh
         run: |
-          $exe = if (Test-Path "$env:GITHUB_WORKSPACE\out\exe-path.txt") { (Get-Content "$env:GITHUB_WORKSPACE\out\exe-path.txt" -Raw).Trim() } else { "" }
-          if (-not $exe) { "::error::nothing to launch"; exit 0 }
-          & "$env:GITHUB_WORKSPACE\scripts\capture.ps1" -ExePath $exe -OutDir "$env:GITHUB_WORKSPACE\out\shots"
-
-      - name: 08 electron CDP capture (viewport-exact)
-        if: always()
-        shell: pwsh
-        run: |
+          $out = "$env:GITHUB_WORKSPACE\out"
+          $pathFile = "$out\exe-path.txt"
+          if (-not (Test-Path $pathFile)) { 'Capture skipped: installed EXE not found.' | Set-Content -Encoding utf8 "$out\capture-status.txt"; exit 0 }
+          $exe = (Get-Content $pathFile -Raw).Trim()
           Set-Location $env:GITHUB_WORKSPACE
-          npm install ws --no-audit --no-fund --silent 2>&1 | Out-Null
-          node "$env:GITHUB_WORKSPACE\scripts\cdp-shot.mjs" 9222 "$env:GITHUB_WORKSPACE\out\shots"
-          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" | Select-Object Name, Length | Format-Table -AutoSize
+          npm install ws --no-audit --no-fund --silent
+          & "$env:GITHUB_WORKSPACE\scripts\capture.ps1" -ExePath $exe -OutDir "$out\shots" -SettleSeconds 20
+          if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Write-Host "Capture script exit code: $LASTEXITCODE" }
 
-      - name: 09 collect app logs
+      - name: Collect ANJZ crash log
         if: always()
         shell: pwsh
         run: |
-          $o = "$env:GITHUB_WORKSPACE\out"
-          "--- processes ---" | Add-Content "$o\app-log.txt"
-          Get-Process | Where-Object { $_.ProcessName -match 'ANJZ' } | Select-Object Id,ProcessName,MainWindowTitle,Responding,StartTime | Out-String | Add-Content "$o\app-log.txt"
-          "--- application event log (last 20 min) ---" | Add-Content "$o\app-log.txt"
-          try {
-            Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-20)} -MaxEvents 100 -ErrorAction Stop |
-              Where-Object { $_.ProviderName -match 'Application Error|Application Hang|\.NET Runtime|Windows Error Reporting' } |
-              Select-Object TimeCreated,ProviderName,Id,Message | Format-List | Out-String -Width 400 | Add-Content "$o\app-log.txt"
-          } catch { "no matching events: $($_.Exception.Message)" | Add-Content "$o\app-log.txt" }
-          "--- userData dirs ---" | Add-Content "$o\app-log.txt"
-          Get-ChildItem "$env:APPDATA" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'ANJZ|anjz' } | Select-Object FullName | Out-String | Add-Content "$o\app-log.txt"
-
-      - name: 10 publish shots into this repo
-        if: always()
-        shell: pwsh
-        run: |
-          $dir = "shots/run-${{ github.run_id }}"
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Get-ChildItem "$env:GITHUB_WORKSPACE\out\shots" -File -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
-          Get-ChildItem "$env:GITHUB_WORKSPACE\out" -Filter *.txt -ErrorAction SilentlyContinue | Copy-Item -Destination $dir
-          Get-ChildItem $dir | Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
-          git config user.name "anjz-harness"
-          git config user.email "anjz-harness@users.noreply.github.com"
-          git add shots
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) { "nothing new to publish" } else {
-            git commit -m "screenshots from run ${{ github.run_id }} [skip ci]"
-            git push
+          $out = "$env:GITHUB_WORKSPACE\out"
+          $crash = Join-Path $env:APPDATA 'ANJZ\anjz-crash.log'
+          if (Test-Path $crash) {
+            Copy-Item $crash "$out\anjz-crash.log" -Force
+            "found=$crash`nbytes=$((Get-Item $crash).Length)" | Set-Content -Encoding utf8 "$out\crash-log-status.txt"
+          } else {
+            "not found: $crash" | Set-Content -Encoding utf8 "$out\crash-log-status.txt"
           }
 
-      - name: 11 summary
+      - name: Build run summary
         if: always()
         shell: pwsh
         run: |
-          $o = "$env:GITHUB_WORKSPACE\out"
-          $lines = @("## ANJZ on windows-latest", "", '```')
-          foreach ($f in @("runner.txt", "verify.txt", "install.txt", "exe-search.txt")) {
-            $p = Join-Path $o $f
-            if (Test-Path $p) { $lines += "--- $f ---"; $lines += (Get-Content $p | Select-Object -First 15) }
+          $out = "$env:GITHUB_WORKSPACE\out"
+          $lines = @('## ANJZ 180 on Windows', '', '```text')
+          foreach ($name in @('verify.txt','install.txt','app-version.txt','exe-search.txt','capture-status.txt','crash-log-status.txt')) {
+            $p = Join-Path $out $name
+            if (Test-Path $p) { $lines += "--- $name ---"; $lines += Get-Content $p }
           }
-          $cl = Join-Path $o "shots\capture-log.txt"
-          if (Test-Path $cl) { $lines += "--- capture-log.txt ---"; $lines += (Get-Content $cl) }
+          $log = Join-Path $out 'shots\capture-log.txt'
+          if (Test-Path $log) { $lines += '--- capture-log.txt ---'; $lines += Get-Content $log | Select-Object -Last 40 }
           $lines += '```'
-          ($lines -join "`n") | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $lines -join "`n" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
 
-      - name: 12 upload artifacts
+      - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: anjz-windows-shots
+          name: ANJZ-180-Windows-test
           path: out/
           if-no-files-found: warn
           retention-days: 14
